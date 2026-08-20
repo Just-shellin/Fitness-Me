@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Fitness Me</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<!-- config.js holds your personal Gemini API key. It is gitignored and never pushed to GitHub. -->
+<script src="config.js"></script>
+<style>
+  :root{
+    --blush:#FFD6E8;
+    --blush-soft:#FFF0F6;
+    --rose:#E85D8A;
+    --deep-rose:#C94577;
+    --lavender:#C9A8E0;
+    --lavender-soft:#F1E6FA;
+    --cream:#FFF9FB;
+    --gold:#F4C95D;
+    --plum:#4A2E44;
+    --plum-soft:#8A6B85;
+    --shadow: 0 8px 24px rgba(201,69,119,0.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    font-family:'Quicksand',sans-serif;
+    background:linear-gradient(180deg, var(--blush-soft) 0%, var(--lavender-soft) 100%);
+    color:var(--plum);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  .phone{
+    width:100%;
+    max-width:430px;
+    min-height:100vh;
+    background:var(--cream);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 60px rgba(201,69,119,0.15);
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    padding:28px 24px 20px;
+    background:linear-gradient(135deg, var(--rose), var(--lavender));
+    border-radius:0 0 32px 32px;
+    color:white;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"✦";
+    position:absolute;
+    font-size:120px;
+    opacity:0.15;
+    right:-20px;
+    top:-30px;
+  }
+  header h1{
+    font-family:'Fredoka',sans-serif;
+    font-size:26px;
+    margin:0 0 4px;
+    letter-spacing:0.3px;
+  }
+  header p{
+    margin:0;
+    font-size:14px;
+    opacity:0.92;
+  }
+
+  /* ---------- MAIN ---------- */
+  main{
+    flex:1;
+    padding:22px 20px 100px;
+  }
+
+  .quote-card{
+    background:white;
+    border-radius:20px;
+    padding:18px 20px;
+    box-shadow:var(--shadow);
+    margin-bottom:20px;
+    border-left:5px solid var(--gold);
+  }
+  .quote-card p.quote{
+    font-family:'Caveat',cursive;
+    font-size:22px;
+    color:var(--deep-rose);
+    margin:0 0 4px;
+    line-height:1.3;
+  }
+  .quote-card p.label{
+    margin:0;
+    font-size:12px;
+    color:var(--plum-soft);
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+
+  .ring-card{
+    background:white;
+    border-radius:24px;
+    padding:26px 20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    margin-bottom:20px;
+  }
+  .ring-card h2{
+    font-family:'Fredoka',sans-serif;
+    font-size:16px;
+    margin:0 0 14px;
+    color:var(--plum);
+  }
+  .ring-wrap{ position:relative; width:170px; height:170px; }
+  .ring-wrap svg{ transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--lavender-soft); stroke-width:14; }
+  .ring-fg{
+    fill:none;
+    stroke:url(#ringGradient);
+    stroke-width:14;
+    stroke-linecap:round;
+    transition:stroke-dashoffset 1s ease;
+  }
+  .ring-center{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+  }
+  .ring-center .pct{ font-family:'Fredoka',sans-serif; font-size:30px; color:var(--deep-rose); }
+  .ring-center .sub{ font-size:12px; color:var(--plum-soft); }
+
+  .cards-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .mini-card{
+    background:white;
+    border-radius:18px;
+    padding:16px;
+    box-shadow:var(--shadow);
+    text-align:center;
+  }
+  .mini-card .emoji{ font-size:26px; }
+  .mini-card .title{ font-family:'Fredoka',sans-serif; font-size:14px; margin:6px 0 2px; }
+  .mini-card .desc{ font-size:12px; color:var(--plum-soft); }
+
+  .test-btn{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:18px;
+    background:linear-gradient(135deg, var(--rose), var(--deep-rose));
+    color:white;
+    font-family:'Fredoka',sans-serif;
+    font-size:15px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    transition:transform 0.15s ease;
+  }
+  .test-btn:active{ transform:scale(0.97); }
+
+  /* ---------- SCREENS ---------- */
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  .screen-title{
+    font-family:'Fredoka',sans-serif;
+    font-size:20px;
+    margin:0 0 16px;
+    color:var(--plum);
+  }
+
+  /* ---------- CALORIE GOAL / PROGRESS ---------- */
+  .goal-card{
+    background:white;
+    border-radius:22px;
+    padding:20px;
+    box-shadow:var(--shadow);
+    margin-bottom:18px;
+  }
+  .goal-card .goal-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:10px;
+  }
+  .goal-card .eaten{ font-family:'Fredoka',sans-serif; font-size:24px; color:var(--deep-rose); }
+  .goal-card .goal-of{ font-size:13px; color:var(--plum-soft); }
+  .progress-track{
+    width:100%;
+    height:12px;
+    background:var(--lavender-soft);
+    border-radius:20px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--rose), var(--gold));
+    border-radius:20px;
+    transition:width 0.5s ease;
+    width:0%;
+  }
+  .goal-edit{
+    display:flex;
+    gap:8px;
+    margin-top:12px;
+  }
+  .goal-edit input{
+    flex:1;
+    padding:10px 12px;
+    border-radius:12px;
+    border:2px solid var(--blush);
+    font-family:'Quicksand',sans-serif;
+    font-size:13px;
+    outline:none;
+  }
+  .goal-edit input:focus{ border-color:var(--rose); }
+  .goal-edit button{
+    padding:10px 14px;
+    border:none;
+    border-radius:12px;
+    background:var(--lavender);
+    color:white;
+    font-family:'Fredoka',sans-serif;
+    font-size:12px;
+    cursor:pointer;
+  }
+
+  /* ---------- ADD MEAL FORM ---------- */
+  .add-meal-card{
+    background:white;
+    border-radius:22px;
+    padding:20px;
+    box-shadow:var(--shadow);
+    margin-bottom:18px;
+  }
+  .add-meal-card h3{
+    font-family:'Fredoka',sans-serif;
+    font-size:15px;
+    margin:0 0 12px;
+  }
+  .form-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .form-row input, .form-row select{
+    padding:11px 12px;
+    border-radius:12px;
+    border:2px solid var(--blush);
+    font-family:'Quicksand',sans-serif;
+    font-size:13px;
+    outline:none;
+    background:white;
+  }
+  .form-row input:focus, .form-row select:focus{ border-color:var(--rose); }
+  #foodName{ flex:2; }
+  #foodCal{ flex:1; }
+  #foodMealType{ width:100%; }
+  .add-meal-btn{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:14px;
+    background:linear-gradient(135deg, var(--rose), var(--deep-rose));
+    color:white;
+    font-family:'Fredoka',sans-serif;
+    font-size:14px;
+    cursor:pointer;
+  }
+
+  .photo-btn{
+    width:100%;
+    padding:12px;
+    border:2px dashed var(--lavender);
+    border-radius:14px;
+    background:var(--lavender-soft);
+    color:var(--deep-rose);
+    font-family:'Fredoka',sans-serif;
+    font-size:13px;
+    cursor:pointer;
+    margin-bottom:14px;
+  }
+  .divider-text{
+    text-align:center;
+    font-size:11px;
+    color:var(--plum-soft);
+    margin:2px 0 14px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .photo-preview-card{
+    background:white;
+    border-radius:18px;
+    padding:16px;
+    box-shadow:var(--shadow);
+    margin-bottom:14px;
+    display:none;
+  }
+  .photo-preview-card img{
+    width:100%;
+    border-radius:14px;
+    display:block;
+    margin-bottom:12px;
+    max-height:200px;
+    object-fit:cover;
+  }
+  .spinner-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+    color:var(--plum-soft);
+  }
+  .spinner{
+    width:18px; height:18px;
+    border:3px solid var(--blush);
+    border-top-color:var(--rose);
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .ai-result{
+    font-size:13px;
+  }
+  .ai-result .ai-item{
+    display:flex;
+    justify-content:space-between;
+    padding:6px 0;
+    border-bottom:1px dashed var(--blush);
+  }
+  .ai-result .ai-total{
+    display:flex;
+    justify-content:space-between;
+    font-family:'Fredoka',sans-serif;
+    font-size:15px;
+    color:var(--deep-rose);
+    padding-top:10px;
+    margin-top:4px;
+  }
+  .ai-note{
+    font-size:11px;
+    color:var(--plum-soft);
+    margin-top:8px;
+    font-style:italic;
+  }
+  .meal-group-label{
+    font-family:'Fredoka',sans-serif;
+    font-size:13px;
+    color:var(--plum-soft);
+    margin:14px 0 8px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  .meal-item{
+    background:white;
+    border-radius:16px;
+    padding:12px 14px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .meal-item .info{ display:flex; flex-direction:column; }
+  .meal-item .fname{ font-size:14px; font-weight:600; color:var(--plum); }
+  .meal-item .fcal{ font-size:12px; color:var(--plum-soft); }
+  .meal-item .del-btn{
+    background:var(--blush-soft);
+    border:none;
+    border-radius:10px;
+    width:28px; height:28px;
+    color:var(--deep-rose);
+    font-size:14px;
+    cursor:pointer;
+  }
+  .empty-state{
+    text-align:center;
+    padding:24px 10px;
+    color:var(--plum-soft);
+    font-size:13px;
+  }
+  .empty-state .emoji{ font-size:32px; display:block; margin-bottom:6px; }
+
+  /* ---------- BOTTOM NAV ---------- */
+  nav{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    background:white;
+    border-radius:24px 24px 0 0;
+    box-shadow:0 -6px 20px rgba(201,69,119,0.12);
+    display:flex;
+    padding:12px 10px 18px;
+  }
+  nav button{
+    flex:1;
+    background:none;
+    border:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    font-family:'Quicksand',sans-serif;
+    font-size:11px;
+    color:var(--plum-soft);
+    cursor:pointer;
+    padding:6px 0;
+    border-radius:14px;
+    transition:background 0.2s ease, color 0.2s ease;
+  }
+  nav button .icon{ font-size:20px; }
+  nav button.active{
+    color:var(--deep-rose);
+    background:var(--blush-soft);
+    font-weight:700;
+  }
+
+  /* ---------- TOAST NOTIFICATIONS ---------- */
+  #toast-stack{
+    position:absolute;
+    top:16px;
+    left:16px;
+    right:16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    z-index:50;
+    pointer-events:none;
+  }
+  .toast{
+    background:white;
+    border-radius:16px;
+    padding:14px 16px;
+    box-shadow:0 10px 30px rgba(201,69,119,0.25);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    border:1px solid var(--blush);
+    animation:toastIn 0.45s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+  .toast .emoji{ font-size:22px; }
+  .toast .msg{ font-size:13px; font-weight:600; color:var(--plum); }
+  .toast.leaving{ animation:toastOut 0.35s ease forwards; }
+  @keyframes toastIn{
+    from{ transform:translateY(-30px) scale(0.9); opacity:0; }
+    to{ transform:translateY(0) scale(1); opacity:1; }
+  }
+  @keyframes toastOut{
+    to{ transform:translateY(-20px) scale(0.9); opacity:0; }
+  }
+
+  /* ---------- ONBOARDING MODAL ---------- */
+  .modal-overlay{
+    position:absolute; inset:0;
+    background:rgba(74,46,68,0.45);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    padding:24px;
+  }
+  .modal{
+    background:white;
+    border-radius:24px;
+    padding:28px 22px;
+    width:100%;
+    text-align:center;
+    box-shadow:var(--shadow);
+  }
+  .modal .emoji{ font-size:36px; }
+  .modal h2{ font-family:'Fredoka',sans-serif; margin:8px 0 4px; color:var(--plum); }
+  .modal p{ font-size:13px; color:var(--plum-soft); margin:0 0 16px; }
+  .modal input{
+    width:100%;
+    padding:12px 14px;
+    border-radius:14px;
+    border:2px solid var(--blush);
+    font-family:'Quicksand',sans-serif;
+    font-size:14px;
+    margin-bottom:14px;
+    outline:none;
+  }
+  .modal input:focus{ border-color:var(--rose); }
+  .modal button{
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:14px;
+    background:linear-gradient(135deg, var(--rose), var(--deep-rose));
+    color:white;
+    font-family:'Fredoka',sans-serif;
+    font-size:14px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div id="toast-stack"></div>
+
+  <div id="onboarding" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <div class="emoji">🎀</div>
+      <h2>Welcome to Fitness Me!</h2>
+      <p>What should we call you, bestie?</p>
+      <input id="nameInput" type="text" placeholder="Your name" maxlength="20">
+      <button onclick="saveName()">Let's go ✨</button>
+    </div>
+  </div>
+
+  <header>
+    <h1 id="greeting">Hey there! ✨</h1>
+    <p id="dateLine"></p>
+  </header>
+
+  <main>
+    <section id="screen-home" class="screen active">
+      <div class="quote-card">
+        <p class="quote" id="quoteText">"Loading your daily spark..."</p>
+        <p class="label">Quote of the day</p>
+      </div>
+
+      <div class="ring-card">
+        <h2>Today's Vibe Check 💫</h2>
+        <div class="ring-wrap">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <defs>
+              <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#E85D8A"/>
+                <stop offset="100%" stop-color="#C9A8E0"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="85" cy="85" r="70"/>
+            <circle class="ring-fg" id="ringFg" cx="85" cy="85" r="70" stroke-dasharray="440" stroke-dashoffset="440"/>
+          </svg>
+          <div class="ring-center">
+            <div class="pct" id="ringPct">0%</div>
+            <div class="sub">habits done</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cards-row">
+        <div class="mini-card">
+          <div class="emoji">🍓</div>
+          <div class="title">Meals</div>
+          <div class="desc" id="homeMealSummary">tap below to log</div>
+        </div>
+        <div class="mini-card">
+          <div class="emoji">📓</div>
+          <div class="title">Planner</div>
+          <div class="desc">coming soon</div>
+        </div>
+      </div>
+
+      <button class="test-btn" onclick="showToast('You\'re doing amazing, keep going!', '🌸')">
+        Send me a cute reminder ✨
+      </button>
+    </section>
+
+    <section id="screen-meals" class="screen">
+      <h2 class="screen-title">Today's Meals 🍓</h2>
+
+      <div class="goal-card">
+        <div class="goal-top">
+          <span class="eaten" id="caloriesEaten">0 cal</span>
+          <span class="goal-of" id="goalOfText">no goal set</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="calProgressFill"></div>
+        </div>
+        <div class="goal-edit">
+          <input id="goalInput" type="number" min="0" placeholder="Set your own daily goal (optional)">
+          <button onclick="saveGoal()">Save</button>
+        </div>
+      </div>
+
+      <div class="add-meal-card">
+        <h3>Log a meal ✏️</h3>
+
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(event)">
+        <button type="button" class="photo-btn" onclick="document.getElementById('photoInput').click()">📸 Snap or upload a photo to auto-estimate</button>
+        <div class="divider-text">or enter manually</div>
+
+        <div class="photo-preview-card" id="photoPreviewCard">
+          <img id="photoPreviewImg" src="" alt="Meal photo">
+          <div id="photoStatus" class="spinner-row">
+            <div class="spinner"></div>
+            <span>Analyzing your meal...</span>
+          </div>
+          <div id="photoResult" class="ai-result" style="display:none;"></div>
+        </div>
+
+        <div class="form-row">
+          <select id="foodMealType">
+            <option>Breakfast</option>
+            <option>Lunch</option>
+            <option>Dinner</option>
+            <option>Snack</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input id="foodName" type="text" placeholder="What did you eat?">
+          <input id="foodCal" type="number" min="0" placeholder="Calories">
+        </div>
+        <button class="add-meal-btn" onclick="addMeal()">Add meal ✨</button>
+      </div>
+
+      <div id="mealListWrap"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button id="navHome" class="active" onclick="showScreen('home')"><span class="icon">🏠</span>Home</button>
+    <button id="navMeals" onclick="showScreen('meals')"><span class="icon">🍓</span>Meals</button>
+    <button onclick="showToast('Habit tracker unlocks in step 3!', '✅')"><span class="icon">🌷</span>Habits</button>
+    <button onclick="showToast('Planner unlocks in step 4!', '🗓️')"><span class="icon">📓</span>Planner</button>
+  </nav>
+
+</div>
+
+<script>
+  const quotes = [
+    "Strong today, stronger tomorrow 💪🎀",
+    "Sweat now, sparkle later ✨",
+    "You don't have to be perfect, just consistent 🌸",
+    "Small steps still count, bestie 🌷",
+    "Your only competition is who you were yesterday 💗",
+    "Progress, not perfection 🎀",
+    "Move your body because you love it, not because you hate it 🌼",
+    "You showed up. That's the whole win today ✨"
+  ];
+
+  function pickDailyQuote(){
+    const day = new Date().toISOString().slice(0,10);
+    let hash = 0;
+    for(let i=0;i<day.length;i++){ hash = (hash*31 + day.charCodeAt(i)) % quotes.length; }
+    return quotes[Math.abs(hash)];
+  }
+
+  function setDateLine(){
+    const opts = { weekday:'long', month:'long', day:'numeric' };
+    document.getElementById('dateLine').textContent = new Date().toLocaleDateString(undefined, opts);
+  }
+
+  function animateRing(percent){
+    const circumference = 440;
+    const offset = circumference - (percent/100)*circumference;
+    const ring = document.getElementById('ringFg');
+    ring.style.strokeDashoffset = offset;
+    document.getElementById('ringPct').textContent = percent + '%';
+  }
+
+  function showToast(message, emoji){
+    const stack = document.getElementById('toast-stack');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<span class="emoji">${emoji}</span><span class="msg">${message}</span>`;
+    stack.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('leaving');
+      setTimeout(() => toast.remove(), 350);
+    }, 2800);
+  }
+
+  // ---------- PHOTO-BASED CALORIE ESTIMATE ----------
+  function fileToBase64(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = () => reject(new Error('Could not read image'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoSelect(event){
+    const file = event.target.files[0];
+    if(!file) return;
+
+    const previewCard = document.getElementById('photoPreviewCard');
+    const img = document.getElementById('photoPreviewImg');
+    const status = document.getElementById('photoStatus');
+    const resultBox = document.getElementById('photoResult');
+
+    img.src = URL.createObjectURL(file);
+    previewCard.style.display = 'block';
+    status.style.display = 'flex';
+    resultBox.style.display = 'none';
+
+    if(!window.GEMINI_API_KEY){
+      status.style.display = 'none';
+      resultBox.style.display = 'block';
+      resultBox.innerHTML = `<div class="ai-note">No API key found. Create config.js with your Gemini key (see setup steps) and refresh the page.</div>`;
+      return;
+    }
+
+    try{
+      const base64 = await fileToBase64(file);
+      const mediaType = file.type || 'image/jpeg';
+      const prompt = "Look at this photo of a meal. Identify each distinct food item, estimate its portion size, and estimate calories for that portion. Then give a total. Respond ONLY with a JSON object and nothing else, no markdown fences, in this exact shape: {\"items\":[{\"name\":\"string\",\"portion\":\"string\",\"calories\":number}],\"total_calories\":number}. If you cannot identify any food, return {\"items\":[],\"total_calories\":0}.";
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${window.GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mediaType, data: base64 } }
+              ]
+            }]
+          })
+        }
+      );
+
+      const data = await response.json();
+      if(data.error) throw new Error(data.error.message || 'Gemini API error');
+
+      const text = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(text);
+
+      status.style.display = 'none';
+      resultBox.style.display = 'block';
+
+      if(!parsed.items || parsed.items.length === 0){
+        resultBox.innerHTML = `<div class="ai-note">Couldn't spot any food in that photo — try another angle, or enter it manually below.</div>`;
+        return;
+      }
+
+      let html = '';
+      parsed.items.forEach(item => {
+        html += `<div class="ai-item"><span>${item.name} (${item.portion})</span><span>${item.calories} cal</span></div>`;
+      });
+      html += `<div class="ai-total"><span>Estimated total</span><span>${parsed.total_calories} cal</span></div>`;
+      html += `<div class="ai-note">This is an AI estimate, not exact — feel free to adjust below before adding.</div>`;
+      resultBox.innerHTML = html;
+
+      const names = parsed.items.map(i => i.name).join(', ');
+      document.getElementById('foodName').value = names;
+      document.getElementById('foodCal').value = parsed.total_calories;
+
+      showToast('Meal analyzed! Review and add below', '📸');
+    }catch(e){
+      console.error('Photo analysis failed', e);
+      status.style.display = 'none';
+      resultBox.style.display = 'block';
+      resultBox.innerHTML = `<div class="ai-note">Something went wrong analyzing that photo. Try again, or just enter the meal manually below.</div>`;
+    }
+  }
+
+  // ---------- SCREEN SWITCHING ----------
+  function showScreen(name){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    if(name === 'home') document.getElementById('navHome').classList.add('active');
+    if(name === 'meals') document.getElementById('navMeals').classList.add('active');
+  }
+
+  // ---------- MEALS / CALORIE COUNTER ----------
+  function todayKey(){
+    return 'meals:' + new Date().toISOString().slice(0,10);
+  }
+
+  async function loadMeals(){
+    try{
+      const result = await window.storage.get(todayKey(), false);
+      return result && result.value ? JSON.parse(result.value) : [];
+    }catch(e){
+      return [];
+    }
+  }
+
+  async function saveMeals(meals){
+    try{
+      await window.storage.set(todayKey(), JSON.stringify(meals), false);
+    }catch(e){ console.error('Could not save meals', e); }
+  }
+
+  async function loadGoal(){
+    try{
+      const result = await window.storage.get('calorieGoal', false);
+      return result && result.value ? Number(result.value) : null;
+    }catch(e){
+      return null;
+    }
+  }
+
+  async function saveGoal(){
+    const val = document.getElementById('goalInput').value;
+    if(!val || Number(val) <= 0) return;
+    try{
+      await window.storage.set('calorieGoal', val, false);
+    }catch(e){ console.error('Could not save goal', e); }
+    document.getElementById('goalInput').value = '';
+    showToast('Daily goal saved!', '🎯');
+    renderMeals();
+  }
+
+  async function addMeal(){
+    const name = document.getElementById('foodName').value.trim();
+    const cal = Number(document.getElementById('foodCal').value);
+    const type = document.getElementById('foodMealType').value;
+    if(!name || !cal || cal <= 0){
+      showToast('Add a food name and calories first!', '🙈');
+      return;
+    }
+    const meals = await loadMeals();
+    meals.push({ id: Date.now(), name, cal, type });
+    await saveMeals(meals);
+    document.getElementById('foodName').value = '';
+    document.getElementById('foodCal').value = '';
+    showToast(`Logged ${name}!`, '🍓');
+    renderMeals();
+  }
+
+  async function deleteMeal(id){
+    let meals = await loadMeals();
+    meals = meals.filter(m => m.id !== id);
+    await saveMeals(meals);
+    renderMeals();
+  }
+
+  async function renderMeals(){
+    const meals = await loadMeals();
+    const goal = await loadGoal();
+    const total = meals.reduce((sum, m) => sum + m.cal, 0);
+
+    document.getElementById('caloriesEaten').textContent = total + ' cal';
+    document.getElementById('homeMealSummary').textContent = total + ' cal logged today';
+
+    const fill = document.getElementById('calProgressFill');
+    if(goal){
+      document.getElementById('goalOfText').textContent = `of ${goal} cal goal`;
+      const pct = Math.min(100, Math.round((total/goal)*100));
+      fill.style.width = pct + '%';
+    } else {
+      document.getElementById('goalOfText').textContent = 'no goal set';
+      fill.style.width = '0%';
+    }
+
+    const wrap = document.getElementById('mealListWrap');
+    if(meals.length === 0){
+      wrap.innerHTML = `<div class="empty-state"><span class="emoji">🍽️</span>No meals logged yet today</div>`;
+      return;
+    }
+
+    const groups = { Breakfast: [], Lunch: [], Dinner: [], Snack: [] };
+    meals.forEach(m => { if(groups[m.type]) groups[m.type].push(m); });
+
+    let html = '';
+    for(const type in groups){
+      if(groups[type].length === 0) continue;
+      html += `<div class="meal-group-label">${type}</div>`;
+      groups[type].forEach(m => {
+        html += `
+          <div class="meal-item">
+            <div class="info">
+              <span class="fname">${m.name}</span>
+              <span class="fcal">${m.cal} cal</span>
+            </div>
+            <button class="del-btn" onclick="deleteMeal(${m.id})">✕</button>
+          </div>`;
+      });
+    }
+    wrap.innerHTML = html;
+  }
+
+  async function saveName(){
+    const name = document.getElementById('nameInput').value.trim();
+    if(!name) return;
+    try{
+      await window.storage.set('username', name, false);
+    }catch(e){ console.error('Could not save name', e); }
+    document.getElementById('onboarding').style.display = 'none';
+    document.getElementById('greeting').textContent = `Hey, ${name}! ✨`;
+    showToast(`Welcome, ${name}! So glad you're here`, '🎀');
+  }
+
+  async function init(){
+    setDateLine();
+    document.getElementById('quoteText').textContent = '"' + pickDailyQuote() + '"';
+    setTimeout(() => animateRing(35), 300); // placeholder progress until step 3 (habit tracker) is built
+
+    try{
+      const result = await window.storage.get('username', false);
+      if(result && result.value){
+        document.getElementById('greeting').textContent = `Hey, ${result.value}! ✨`;
+      } else {
+        document.getElementById('onboarding').style.display = 'flex';
+      }
+    }catch(e){
+      document.getElementById('onboarding').style.display = 'flex';
+    }
+
+    setTimeout(() => showToast("Let's crush today's goals!", '🌟'), 1000);
+
+    renderMeals();
+  }
+
+  init();
+</script>
+</body>
+</html>
